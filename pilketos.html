@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dashboard Pemilihan Ketua OSIS</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body {
+  font-family: 'Poppins', sans-serif;
+  background: linear-gradient(to bottom right, #ffe5ef, #ffd6e8);
+  margin: 0;
+  padding: 0;
+}
+.container {
+  max-width: 1000px;
+  margin: 30px auto;
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 4px 20px rgba(255, 120, 180, 0.25);
+  padding: 30px;
+}
+header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+h1 {
+  color: #d63384;
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+p {
+  color: #666;
+  font-size: 15px;
+}
+#searchInput {
+  width: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid #f2a6c2;
+  outline: none;
+  margin-bottom: 20px;
+  font-size: 15px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  border-radius: 12px;
+  overflow: hidden;
+}
+th, td {
+  border: 1px solid #f6c1d8;
+  padding: 10px;
+  text-align: center;
+}
+th {
+  background-color: #ffc1dc;
+  color: #821752;
+  font-weight: 600;
+}
+tr:nth-child(even) {
+  background-color: #fff6fa;
+}
+canvas {
+  margin-top: 30px;
+}
+.loading {
+  text-align: center;
+  color: #d63384;
+  font-weight: bold;
+}
+@media (max-width: 768px) {
+  th, td { font-size: 13px; padding: 8px; }
+  h1 { font-size: 22px; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Dashboard Pemilihan Ketua OSIS</h1>
+    <p>Data otomatis dari Google Spreadsheet (via Apps Script)</p>
+  </header>
+
+  <input type="text" id="searchInput" placeholder="Cari nama / kelas / calon...">
+  <div id="loading" class="loading">Memuat data...</div>
+
+  <table id="dataTable" style="display:none;">
+    <thead>
+      <tr>
+        <th>Timestamp</th>
+        <th>Nama</th>
+        <th>Kelas</th>
+        <th>Calon Ketua OSIS</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <canvas id="chart" height="150"></canvas>
+</div>
+
+<script>
+// 🔗 Ganti link di bawah ini dengan URL Web App kamu dari Apps Script
+const scriptURL = "https://script.google.com/macros/s/AKfycbwyR8TJ1QOE1IumPay23wz_-Qr_R_YNUX0H6spz95Zwu7qBhceJSCdnZHSbApRL1oxYEw/exec";
+
+const loading = document.getElementById("loading");
+const table = document.getElementById("dataTable");
+const tbody = table.querySelector("tbody");
+
+fetch(scriptURL)
+  .then(response => response.json())
+  .then(data => {
+    loading.style.display = "none";
+    table.style.display = "table";
+    tampilkanData(data);
+    buatGrafik(data);
+  })
+  .catch(err => {
+    console.error(err);
+    loading.textContent = "❌ Gagal memuat data. Pastikan Apps Script sudah di-deploy untuk publik.";
+  });
+
+function tampilkanData(data) {
+  tbody.innerHTML = "";
+  data.forEach(item => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${item.Timestamp}</td>
+      <td>${item.Nama}</td>
+      <td>${item.Kelas}</td>
+      <td>${item["Calon ketua OSIS"]}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function buatGrafik(data) {
+  const counts = {};
+  data.forEach(r => {
+    const calon = r["Calon ketua OSIS"];
+    if (calon) counts[calon] = (counts[calon] || 0) + 1;
+  });
+
+  const ctx = document.getElementById("chart").getContext("2d");
+  new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: Object.keys(counts),
+      datasets: [{
+        label: "Jumlah Suara",
+        data: Object.values(counts),
+        backgroundColor: ["#ffb3c6", "#ff8fab", "#fb6f92", "#ffccd5"],
+        borderRadius: 10
+      }]
+    },
+    options: {
+      scales: { y: { beginAtZero: true } },
+      plugins: {
+        legend: { display: false },
+        title: { display: true, text: "Grafik Hasil Pemilihan Ketua OSIS", color: "#d63384", font: { size: 16, weight: "bold" } }
+      }
+    }
+  });
+}
+
+document.getElementById("searchInput").addEventListener("input", function() {
+  const filter = this.value.toLowerCase();
+  const rows = tbody.getElementsByTagName("tr");
+  for (let i = 0; i < rows.length; i++) {
+    const rowText = rows[i].textContent.toLowerCase();
+    rows[i].style.display = rowText.includes(filter) ? "" : "none";
+  }
+});
+</script>
+
+</body>
+</html>
